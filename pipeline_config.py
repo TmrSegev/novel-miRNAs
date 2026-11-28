@@ -21,6 +21,20 @@ DEFAULT_BLAST_DB = os.path.join(
     DEFAULT_BASE_PATH, "mirbase_data/Caenorhabditis_pre_miRNAsDB"
 )
 
+# Developmental / featureCounts column order (early → late). Not SPECIES_CONFIG["libraries"].
+DEV_LIBRARIES = {
+    "Elegans": [
+        "CE81", "CE80", "CE69", "CE63", "CE62", "CE61",
+        "CE60", "CE59", "CE58", "CE57", "CE79", "CE78",
+    ],
+    "Macrosperma": ["MR8", "MR7", "MR6", "MR5", "MR4"],
+    "Sulstoni": ["SR7", "SR6", "SR5", "SR4", "SR3", "SR2", "SR1", "SR0"],
+}
+
+PHASE12_OUTPUT_NAME = "final_candidates_v2.xlsx"
+PHASE12_INPUT_SHEET = "(A) Unfiltered"
+PHASE12_FILTERED_SHEET = "Filtered"
+
 NEMATODE_PROFILE = {
     "seed_file": SEED_FILE_NEMATODE,
     "seed_sep": "\t",
@@ -39,6 +53,7 @@ NEMATODE_PROFILE = {
     "candidates_dirname": "unique_candidates",
     "candidates_csv_tag": "uniqueCandidates",
     "candidates_label": "unique",
+    "phase12_enabled": True,
 }
 
 HOFSTENIA_PROFILE = {
@@ -59,6 +74,7 @@ HOFSTENIA_PROFILE = {
     "candidates_dirname": "unique_candidates",
     "candidates_csv_tag": "uniqueCandidates",
     "candidates_label": "unique",
+    "phase12_enabled": False,
 }
 
 NEW_GENOME_SUFFIX = "_newGenome"
@@ -72,11 +88,17 @@ NEW_GENOME_OVERRIDES = {
             "Macrosperma_newGenome/genome/"
             "CMACR.caenorhabditis_macrosperma_JU2083_v2.scaffolds.fna"
         ),
+        # Confirm filename on cluster before Phase 12 annotation.
+        "annotation_gff_subpath": None,
     },
     "Sulstoni": {
         "genome_fasta_subpath": (
             "Sulstoni_newGenome/genome/"
             "CSULS.caenorhabditis_sulstoni_PRJEB12601_WBPS19.scaffolds.fna"
+        ),
+        "annotation_gff_subpath": (
+            "Sulstoni_newGenome/genome/"
+            "CSULS.caenorhabditis_sulstoni_PRJEB12601_WBPS19.annotations.gff3"
         ),
     },
     "Elegans": {
@@ -84,7 +106,18 @@ NEW_GENOME_OVERRIDES = {
             "Elegans_newGenome/genome/"
             "CELEG.caenorhabditis_elegans_PRJNA13758_WBPS19.scaffolds.fna"
         ),
+        "annotation_gff_subpath": (
+            "Elegans_newGenome/genome/"
+            "CELEG.caenorhabditis_elegans_PRJNA13758_WBPS19.annotations.gff3"
+        ),
     },
+}
+
+# Old-genome annotation GFFs (confirm on cluster if Phase 12 runs old tracks).
+OLD_GENOME_ANNOTATION_GFF = {
+    "Elegans": None,
+    "Macrosperma": None,
+    "Sulstoni": None,
 }
 
 SPECIES_CONFIG = {
@@ -186,6 +219,15 @@ def get_species_config(species, base_path=None, variant=None):
             cfg["genome_fasta"] = os.path.join(
                 cfg["base_path"], overrides["genome_fasta_subpath"]
             )
+        ann = overrides.get("annotation_gff_subpath")
+        cfg["annotation_gff"] = (
+            os.path.join(cfg["base_path"], ann) if ann else None
+        )
+    else:
+        ann = OLD_GENOME_ANNOTATION_GFF.get(species)
+        cfg["annotation_gff"] = (
+            os.path.join(cfg["base_path"], ann) if ann else None
+        )
 
     cfg["scripts_dir"] = os.path.join(cfg["base_path"], cfg["scripts_subdir"])
     cfg["candidates_dir"] = os.path.join(cfg["base_path"], cfg["candidates_subdir"])
@@ -200,6 +242,15 @@ def get_species_config(species, base_path=None, variant=None):
         cfg["variant_root_dir"] = os.path.join(cfg["base_path"], cfg["variant_root_subdir"])
         cfg["ziv_output_dir"] = os.path.join(cfg["base_path"], "Ziv_Features")
     cfg["display_species"] = cfg.get("species_label", species)
+    cfg["dev_libraries"] = list(DEV_LIBRARIES.get(species, cfg.get("libraries", [])))
+    cfg["phase12_output_name"] = PHASE12_OUTPUT_NAME
+    cfg["phase12_input_sheet"] = PHASE12_INPUT_SHEET
+    cfg["phase12_filtered_sheet"] = PHASE12_FILTERED_SHEET
+    track = cfg.get("variant_track", species)
+    cfg["ziv_xlsx"] = os.path.join(
+        cfg["base_path"], "Ziv_Features", f"all_remaining_after_ziv_{track}.xlsx"
+    )
+    cfg["phase12_xlsx"] = os.path.join(cfg["output_dir"], PHASE12_OUTPUT_NAME)
     return cfg
 
 
