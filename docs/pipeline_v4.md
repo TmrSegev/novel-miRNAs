@@ -1171,7 +1171,7 @@ echo "Phase 11 done. Next (nematodes): Phase 12 oscar_phase12.py → final_candi
 ## Phase 12 — Oscar primary filters + genome gene context (nematodes)
 
 **Scripts:** `oscar_phase12.py`  
-**Scope:** Elegans / Macrosperma / Sulstoni (old + `_newGenome`). **Skip Hofstenia.**  
+**Scope:** nematode **`_newGenome` only** (Elegans / Macrosperma / Sulstoni). **Skip old genomes** (no annotation GFF). **Skip Hofstenia.**  
 **Input:** `$ZIV_XLSX` sheet `(A) Unfiltered` (not `$ZIV_SHEET` / `(D)`).  
 **Output:** `$PHASE12_XLSX` = `$RNA_MI_DIR/final_candidates_v2.xlsx`  
 Sheets: `(A) Unfiltered` (gene columns + `filter-type`) and `Filtered` (survivors).  
@@ -1196,7 +1196,7 @@ Annotation GFF (newGenome, from `pipeline_config.py`):
 
 - Elegans: `$GENOME_DIR/CELEG.caenorhabditis_elegans_PRJNA13758_WBPS19.annotations.gff3`
 - Sulstoni: `$GENOME_DIR/CSULS.caenorhabditis_sulstoni_PRJEB12601_WBPS19.annotations.gff3`
-- Macrosperma: set `annotation_gff_subpath` in config once the cluster filename is confirmed
+- Macrosperma: `$GENOME_DIR/CMACR.caenorhabditis_macrosperma_JU2083_v2.annotations.gff3`
 
 ### Verify — Phase 12
 

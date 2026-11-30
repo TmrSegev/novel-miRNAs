@@ -535,6 +535,18 @@ def main(argv=None) -> int:
             file=sys.stderr,
         )
         return 1
+    if cfg.get("variant") != "new_genome":
+        print(
+            "ERROR: Phase 12 runs only on _newGenome tracks (old genomes have no annotation GFF).",
+            file=sys.stderr,
+        )
+        return 1
+    if not cfg.get("annotation_gff"):
+        print(
+            "ERROR: annotation_gff is not set for this track in pipeline_config.py.",
+            file=sys.stderr,
+        )
+        return 1
 
     input_path = args.input or cfg["ziv_xlsx"]
     if not os.path.isfile(input_path):

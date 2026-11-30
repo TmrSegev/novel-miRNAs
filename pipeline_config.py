@@ -88,8 +88,10 @@ NEW_GENOME_OVERRIDES = {
             "Macrosperma_newGenome/genome/"
             "CMACR.caenorhabditis_macrosperma_JU2083_v2.scaffolds.fna"
         ),
-        # Confirm filename on cluster before Phase 12 annotation.
-        "annotation_gff_subpath": None,
+        "annotation_gff_subpath": (
+            "Macrosperma_newGenome/genome/"
+            "CMACR.caenorhabditis_macrosperma_JU2083_v2.annotations.gff3"
+        ),
     },
     "Sulstoni": {
         "genome_fasta_subpath": (
