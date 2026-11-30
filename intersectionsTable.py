@@ -461,8 +461,8 @@ featurecounts_mirdeep['index'] = featurecounts_mirdeep['Geneid'].str.split('|').
 featurecounts_mirdeep['mature/star'] = featurecounts_mirdeep['Geneid'].str.split('|').apply(lambda x : x[2])
 featurecounts_mirdeep = featurecounts_mirdeep.drop('Geneid', axis=1)
 
-# Casting libraries columns to int64
-cast_dict = {k: 'int64' for k in libraries}
+# float64: featureCounts --fraction writes fractional multi-mapper counts
+cast_dict = {k: "float64" for k in libraries}
 featurecounts_mirdeep = featurecounts_mirdeep.astype(cast_dict)
 
 # Separate df into mature and star
@@ -493,7 +493,7 @@ precursor_counts = featurecounts_pre_mirdeep
 libraries_pre = [library + '_pre' for library in libraries]
 rename_dict_pre = dict(zip(libraries, libraries_pre))
 precursor_counts = precursor_counts.rename(columns=rename_dict_pre)
-precursor_counts = precursor_counts.astype({k: 'int64' for k in libraries_pre})
+precursor_counts = precursor_counts.astype({k: "float64" for k in libraries_pre})
 precursor_counts['sum_FC_pre'] = precursor_counts[libraries_pre].sum(axis=1)
 
 
@@ -573,7 +573,7 @@ featurecounts_sRNAbench['index'] = featurecounts_sRNAbench['Geneid'].str.split('
 featurecounts_sRNAbench['mature/star'] = featurecounts_sRNAbench['Geneid'].str.split('|').apply(lambda x : x[1])
 featurecounts_sRNAbench = featurecounts_sRNAbench.drop('Geneid', axis=1)
 
-# Casting libraries columns to int64
+# float64: supports integer and --fraction featureCounts matrices
 featurecounts_sRNAbench = featurecounts_sRNAbench.astype(cast_dict)
 
 # Separate df into mature and star
@@ -595,7 +595,7 @@ featurecounts_pre_sRNAbench = featurecounts_pre_sRNAbench.iloc[2:]
 featurecounts_pre_sRNAbench["index"] = ["index={}".format(i) for i in range(len(featurecounts_pre_sRNAbench))]
 precursor_counts_srna = featurecounts_pre_sRNAbench
 precursor_counts_srna = precursor_counts_srna.rename(columns=rename_dict_pre)
-precursor_counts_srna = precursor_counts_srna.astype({k: 'int64' for k in libraries_pre})
+precursor_counts_srna = precursor_counts_srna.astype({k: "float64" for k in libraries_pre})
 precursor_counts_srna['sum_FC_pre'] = precursor_counts_srna[libraries_pre].sum(axis=1)
 
 
@@ -690,7 +690,7 @@ if use_mirbase:
         )
     featurecounts_mirbase = featurecounts_mirbase.drop("feature_id", axis=1)
 
-    # Casting libraries columns to int64
+    # float64: supports integer and --fraction featureCounts matrices
     featurecounts_mirbase = featurecounts_mirbase.astype(cast_dict)
 
     # Separate df into 5p and 3p
@@ -709,9 +709,9 @@ if use_mirbase:
     counts_no_5p3p = featurecounts_mirbase[(featurecounts_mirbase['5p/3p'] != '3p') & (featurecounts_mirbase['5p/3p'] != '5p')]
 
     # sum 5p and 3p to determine mature/star
-    numeric_counts_mb_5p = counts_mb_5p[libraries_5p].astype(int)
+    numeric_counts_mb_5p = counts_mb_5p[libraries_5p].astype(float)
     counts_mb_5p['sum'] = numeric_counts_mb_5p.sum(axis=1)
-    numeric_counts_mb_3p = counts_mb_3p[libraries_3p].astype(int)
+    numeric_counts_mb_3p = counts_mb_3p[libraries_3p].astype(float)
     counts_mb_3p['sum'] = numeric_counts_mb_3p.sum(axis=1)
 
     # Create empty mature df and star df, iterate the rows of 5p and 3p and add to the relevant.
