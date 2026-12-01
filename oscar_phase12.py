@@ -2,7 +2,7 @@
 """Phase 12 — genome gene context + Oscar primary false-positive filters (nematodes).
 
 Reads Ziv sheet (A) Unfiltered, adds same-strand genome-GFF columns, applies
-filters 0–7 sequentially, writes final_candidates_v2.xlsx with (A) Unfiltered
+filters 0–7 sequentially, writes final_candidates_v2_<species>.xlsx with (A) Unfiltered
 and Filtered sheets. Hofstenia is out of scope.
 """
 
@@ -548,7 +548,7 @@ def annotate_dataframe(df: pd.DataFrame, annotator: Optional[GenomeAnnotator]) -
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="Phase 12: genome context + Oscar primary filters → final_candidates_v2.xlsx"
+        description="Phase 12: genome context + Oscar primary filters → final_candidates_v2_<species>.xlsx"
     )
     parser.add_argument("-s", "--species", required=True, help="Species or Species_newGenome")
     parser.add_argument("--variant", help='e.g. "new_genome"')

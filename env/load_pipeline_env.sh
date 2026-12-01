@@ -82,7 +82,8 @@ export RNA_MI_DIR="$RNACENTRAL/miRNAs/$TRACK"
 export BLAST_QUERY_DIR="$RNACENTRAL/queries/$TRACK"
 export ZIV_XLSX="$BASE/Ziv_Features/all_remaining_after_ziv_${TRACK}.xlsx"
 export INTERSECTIONS_XLSX="$RNA_MI_DIR/intersections_table_${SPECIES}.xlsx"
-export PHASE12_XLSX="$RNA_MI_DIR/final_candidates_v2.xlsx"
+# e.g. final_candidates_v2_elegans.xlsx (canonical species, lowercased)
+export PHASE12_XLSX="$RNA_MI_DIR/final_candidates_v2_$(echo "$SPECIES" | tr '[:upper:]' '[:lower:]').xlsx"
 export SEED="$BASE/mirbase_data/Seeds.txt"
 
 # Species-specific path layout (old vs new_genome)

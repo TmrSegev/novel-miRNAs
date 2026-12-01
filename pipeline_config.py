@@ -31,9 +31,13 @@ DEV_LIBRARIES = {
     "Sulstoni": ["SR7", "SR6", "SR5", "SR4", "SR3", "SR2", "SR1", "SR0"],
 }
 
-PHASE12_OUTPUT_NAME = "final_candidates_v2.xlsx"
 PHASE12_INPUT_SHEET = "(A) Unfiltered"
 PHASE12_FILTERED_SHEET = "Filtered"
+
+
+def phase12_output_name(species):
+    """e.g. final_candidates_v2_elegans.xlsx"""
+    return f"final_candidates_v2_{species.lower()}.xlsx"
 
 NEMATODE_PROFILE = {
     "seed_file": SEED_FILE_NEMATODE,
@@ -245,14 +249,14 @@ def get_species_config(species, base_path=None, variant=None):
         cfg["ziv_output_dir"] = os.path.join(cfg["base_path"], "Ziv_Features")
     cfg["display_species"] = cfg.get("species_label", species)
     cfg["dev_libraries"] = list(DEV_LIBRARIES.get(species, cfg.get("libraries", [])))
-    cfg["phase12_output_name"] = PHASE12_OUTPUT_NAME
+    cfg["phase12_output_name"] = phase12_output_name(species)
     cfg["phase12_input_sheet"] = PHASE12_INPUT_SHEET
     cfg["phase12_filtered_sheet"] = PHASE12_FILTERED_SHEET
     track = cfg.get("variant_track", species)
     cfg["ziv_xlsx"] = os.path.join(
         cfg["base_path"], "Ziv_Features", f"all_remaining_after_ziv_{track}.xlsx"
     )
-    cfg["phase12_xlsx"] = os.path.join(cfg["output_dir"], PHASE12_OUTPUT_NAME)
+    cfg["phase12_xlsx"] = os.path.join(cfg["output_dir"], cfg["phase12_output_name"])
     return cfg
 
 

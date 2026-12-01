@@ -21,7 +21,7 @@ Invoke Python via absolute `$REPO/...`. Do not copy scripts into species folders
 
 **Before you start:**
 
-1. Phase 12 (Oscar primary filters + same-strand GFF → `final_candidates_v2.xlsx`) is required for nematode **`_newGenome`**. Send Oscar sheet `(A) Unfiltered` for scoring; sheet `Filtered` applies the Oscar primary filters below. Do not run Phase 13–14 on v2 until those phases are wired to `Filtered`. Hofstenia: leave alone (no Phase 12). Old genomes: skip Phase 12 (no annotation GFF).
+1. Phase 12 (Oscar primary filters + same-strand GFF → `final_candidates_v2_<species>.xlsx`, e.g. `final_candidates_v2_elegans.xlsx`) is required for nematode **`_newGenome`**. Send Oscar sheet `(A) Unfiltered` for scoring; sheet `Filtered` applies the Oscar primary filters below. Do not run Phase 13–14 on v2 until those phases are wired to `Filtered`. Hofstenia: leave alone (no Phase 12). Old genomes: skip Phase 12 (no annotation GFF).
 2. Use `$TRACK` (`{Species}` vs `{Species}_newGenome`) so RNA-mi / Ziv / BLAST paths stay separated.
 3. Snapshot existing tracks before re-running in-place phases ([Appendix A](#appendix-a--overwrite-safety)).
 4. After each phase: run **Verify**; stop if it prints `VERIFY FAILED`.
@@ -1163,7 +1163,7 @@ if rows < 1:
     sys.exit(1)
 PY
 [[ $? -eq 0 ]] && ok "Ziv workbook + sheet OK" || fail "Ziv workbook missing expected sheet/rows"
-echo "Phase 11 done. Next (nematodes): Phase 12 oscar_phase12.py → final_candidates_v2.xlsx. Skip Hofstenia Phase 12. Do not run 13–14 on v2 until wired."
+echo "Phase 11 done. Next (nematodes): Phase 12 oscar_phase12.py → final_candidates_v2_<species>.xlsx. Skip Hofstenia Phase 12. Do not run 13–14 on v2 until wired."
 [[ $FAIL -eq 0 ]] && echo "Phase 11 VERIFY PASSED" || echo "Phase 11 VERIFY FAILED"
 ```
 
@@ -1174,7 +1174,7 @@ echo "Phase 11 done. Next (nematodes): Phase 12 oscar_phase12.py → final_candi
 **Scripts:** `oscar_phase12.py`  
 **Scope:** nematode **`_newGenome` only** (Elegans / Macrosperma / Sulstoni). **Skip old genomes** (no annotation GFF). **Skip Hofstenia.**  
 **Input:** `$ZIV_XLSX` sheet `(A) Unfiltered` (not `$ZIV_SHEET` / `(D)`).  
-**Output:** `$PHASE12_XLSX` = `$RNA_MI_DIR/final_candidates_v2.xlsx`  
+**Output:** `$PHASE12_XLSX` = `$RNA_MI_DIR/final_candidates_v2_<species>.xlsx` (e.g. `final_candidates_v2_elegans.xlsx`)  
 Sheets: `(A) Unfiltered` (gene columns + `filter-type`) and `Filtered` (survivors).  
 `final_candidates_v1` (miRge) is unchanged.
 
@@ -1364,7 +1364,7 @@ Status: **Hofstenia_newGenome already has prior outputs** (multiple `result_*.cs
 | 9    | Cross-tool intersects       | bedtools                                                                                          |
 | 10   | Intersections table         | `intersectionsTable.py`                                                                           |
 | 11   | Ziv                         | `allCandidatesFasta.py`, `Ziv_feature_SOS.py`                                                     |
-| 12   | Oscar filters + gene GFF    | `oscar_phase12.py` → `$PHASE12_XLSX` (`final_candidates_v2.xlsx`); nematodes only                  |
+| 12   | Oscar filters + gene GFF    | `oscar_phase12.py` → `$PHASE12_XLSX` (`final_candidates_v2_<species>.xlsx`); nematodes only        |
 | 13   | Final candidates            | `allCandidatesFasta.py`                                                                           |
 | 14   | Statistics                  | `statistics.py`                                                                                   |
 
@@ -1396,7 +1396,7 @@ flowchart TD
 | 2     | ±20 bp collapse     | `processGoodCandidates.py`                                   | 5B    |
 | 3     | Sum FC < 100        | `intersectionsTable.py --sum-fc-thres 100`                   | 10    |
 | 4     | Structural          | `Ziv_feature_SOS.py`                                         | 11    |
-| 5     | Oscar filters + GFF | `oscar_phase12.py` → `final_candidates_v2.xlsx`              | 12    |
+| 5     | Oscar filters + GFF | `oscar_phase12.py` → `final_candidates_v2_<species>.xlsx`    | 12    |
 
 
 ---
@@ -1416,7 +1416,7 @@ flowchart TD
 
 **v4 → v5 (this file — default):**
 
-- Phase 12 is canonical for nematode `_newGenome`: same-strand genome GFF annotation + Oscar primary filters 0–7 → `final_candidates_v2.xlsx`.
+- Phase 12 is canonical for nematode `_newGenome`: same-strand genome GFF annotation + Oscar primary filters 0–7 → `final_candidates_v2_<species>.xlsx`.
 - Phase 7 adds parallel featureCounts `--fraction` matrices (do not overwrite sep/flanked).
 - `intersectionsTable.py` accepts fractional counts; Phase 12 prefers `sbatch phase12.sbatch` (login-node OOM risk).
 - Library developmental order documented in Appendix M (`DEV_LIBRARIES` / `$FC_LIBS`).
@@ -1449,7 +1449,7 @@ Most are set by `nm` / `load_pipeline_env.sh`. Library lists live in `pipeline_c
 | `$BLAST_QUERY_DIR`                     | BLAST outs                                   | `$RNACENTRAL/queries/$TRACK`        |
 | `$INTERSECTIONS_XLSX`                  | Phase 10 workbook                            |                                     |
 | `$ZIV_XLSX` / `$ZIV_SHEET`             | Ziv workbook + sheet                         |                                     |
-| `$PHASE12_XLSX`                        | Oscar Phase 12 workbook (v2)                 | `$RNA_MI_DIR/final_candidates_v2.xlsx` |
+| `$PHASE12_XLSX`                        | Oscar Phase 12 workbook (v2)                 | `$RNA_MI_DIR/final_candidates_v2_elegans.xlsx` |
 | `$MIRGE_FASTA_DIR`                     | Phase 13 FASTAs                              | `miRge/` or `miRge_after_Ziv/`      |
 | `$REPO`                                | Script root                                  | `/mnt/.../novel-miRNAs`             |
 
