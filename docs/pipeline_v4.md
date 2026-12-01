@@ -1182,14 +1182,14 @@ Adds same-strand genome-GFF columns (`miRNA_type`, `Host_gene`, `Upstream_gene`,
 Optional: for count values matching Oscar (`-M --fraction`), finish Phase 7 fraction sbatch first, re-run Phase 10–11 with fraction count paths, then Phase 12. You can run Phase 12 on the current Ziv `(A)` sheet without that re-count.
 
 ```bash
-# After Phase 11 VERIFY PASSED (nematodes):
-python "$REPO/oscar_phase12.py" -s "$SPECIES" $VARIANT
+# After Phase 11 VERIFY PASSED (nematode _newGenome). Prefer sbatch — login nodes
+# OOM-kill the WormBase GFF parse ("Terminated", no v2 file).
+cd "$BASH_DIR"
+sbatch phase12.sbatch
+# Watch: tail -f phase12_*-*.out
 
-# Local / override examples:
-# python "$REPO/oscar_phase12.py" -s Elegans_newGenome \
-#   --input /path/to/all_remaining_after_ziv_Elegans_newGenome.xlsx \
-#   --annotation-gff "$GENOME_DIR/CELEG....annotations.gff3" \
-#   --output "$PHASE12_XLSX"
+# Interactive (only if the node has enough RAM):
+# python "$REPO/oscar_phase12.py" -s "$SPECIES" $VARIANT
 ```
 
 Annotation GFF (newGenome, from `pipeline_config.py`):

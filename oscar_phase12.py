@@ -9,6 +9,7 @@ and Filtered sheets. Hofstenia is out of scope.
 from __future__ import annotations
 
 import argparse
+import bisect
 import os
 import sys
 from collections import defaultdict
@@ -49,6 +50,7 @@ CODING_BIOTYPES = {
     "protein-coding",
     "protein_coding_gene",
 }
+# Plan: exonic = CDS or UTR. Do NOT load exon (WormBase exons explode RAM).
 EXONIC_TYPES = {
     "CDS",
     "cds",
@@ -57,27 +59,44 @@ EXONIC_TYPES = {
     "five_prime_utr",
     "three_prime_utr",
     "UTR",
-    "exon",
 }
-SKIP_OTHER_TYPES = {
-    "gene",
-    "mRNA",
+OTHER_TYPES = {
+    "tRNA",
+    "snoRNA",
+    "snRNA",
+    "rRNA",
+    "lncRNA",
+    "lincRNA",
+    "ncRNA",
+    "pseudogene",
+    "piRNA",
+    "scRNA",
+    "srpRNA",
+    "RNase_P_RNA",
+    "RNase_MRP_RNA",
+    "antisense_RNA",
     "transcript",
-    "CDS",
-    "exon",
-    "five_prime_UTR",
-    "three_prime_UTR",
-    "UTR",
-    "start_codon",
-    "stop_codon",
-    "intron",
-    "chromosome",
-    "contig",
-    "region",
-    "biological_region",
 }
-MIRNA_TYPES = {"miRNA", "pre_miRNA", "pre-miRNA", "microrna"}
+OTHER_BIOTYPES = {
+    "trna",
+    "snorna",
+    "snrna",
+    "rrna",
+    "lncrna",
+    "lincrna",
+    "ncrna",
+    "pseudogene",
+    "pirna",
+    "scrna",
+    "antisense",
+    "antisense_rna",
+}
 MAX_ARTIFICIAL_GAP = 100
+
+# Interval records: (start, end, label[, ftype])
+GeneRec = Tuple[int, int, str]
+ExonicRec = Tuple[int, int]
+OtherRec = Tuple[int, int, str, str]
 
 
 def parse_attrs(attr_field: str) -> Dict[str, str]:
@@ -88,9 +107,6 @@ def parse_attrs(attr_field: str) -> Dict[str, str]:
             continue
         if "=" in part:
             k, v = part.split("=", 1)
-            out[k.strip()] = v.strip().strip('"')
-        elif " " in part:
-            k, v = part.split(" ", 1)
             out[k.strip()] = v.strip().strip('"')
     return out
 
@@ -103,19 +119,46 @@ def gene_label(attrs: Dict[str, str]) -> str:
     return str(gid)
 
 
+def _merge_intervals(intervals: List[ExonicRec]) -> List[ExonicRec]:
+    if not intervals:
+        return []
+    intervals = sorted(intervals)
+    merged = [intervals[0]]
+    for s, e in intervals[1:]:
+        ps, pe = merged[-1]
+        if s <= pe + 1:
+            merged[-1] = (ps, max(pe, e))
+        else:
+            merged.append((s, e))
+    return merged
+
+
 class GenomeAnnotator:
-    """Same-strand gene / other-feature annotation from a WormBase-style GFF3."""
+    """Same-strand gene / other-feature annotation from a WormBase-style GFF3.
+
+    Memory-light: gene + CDS/UTR + selected ncRNA only (no exon / mRNA flood).
+    """
 
     def __init__(self, gff_path: str):
-        self.genes = defaultdict(list)  # (chr, strand) -> list of dicts
-        self.exonic = defaultdict(list)
-        self.other = defaultdict(list)
+        self.genes: Dict[Tuple[str, str], List[GeneRec]] = defaultdict(list)
+        self.exonic: Dict[Tuple[str, str], List[ExonicRec]] = defaultdict(list)
+        self.other: Dict[Tuple[str, str], List[OtherRec]] = defaultdict(list)
+        self.genes_by_chrom: Dict[str, List[GeneRec]] = defaultdict(list)
         self._load(gff_path)
 
     def _load(self, path: str) -> None:
+        n_gene = n_exonic = n_other = n_lines = 0
+        print(f"Loading annotation GFF (lean parse): {path}", flush=True)
         with open(path, encoding="utf-8", errors="replace") as fh:
             for line in fh:
-                if not line or line.startswith("#"):
+                n_lines += 1
+                if n_lines % 2_000_000 == 0:
+                    print(
+                        f"  … {n_lines:,} lines "
+                        f"(genes={n_gene:,}, CDS/UTR={n_exonic:,}, other={n_other:,})",
+                        flush=True,
+                    )
+                if not line or line[0] == "#":
                     continue
                 cols = line.rstrip("\n").split("\t")
                 if len(cols) < 9:
@@ -129,69 +172,76 @@ class GenomeAnnotator:
                     continue
                 if end < start:
                     start, end = end, start
-                attrs = parse_attrs(attrs_s)
                 key = (chrom, strand)
-                biotype = (
-                    attrs.get("biotype")
-                    or attrs.get("gene_biotype")
-                    or attrs.get("gbkey")
-                    or ""
-                ).lower()
-
-                if ftype == "gene" or (ftype == "mRNA" and biotype in CODING_BIOTYPES):
-                    if biotype and biotype not in CODING_BIOTYPES and ftype == "gene":
-                        # non-coding gene feature → other
-                        self.other[key].append(
-                            {
-                                "start": start,
-                                "end": end,
-                                "ftype": biotype or ftype,
-                                "label": gene_label(attrs),
-                            }
-                        )
-                        continue
-                    if not biotype or biotype in CODING_BIOTYPES or ftype == "gene":
-                        # Treat generic "gene" as coding host candidate when no biotype.
-                        if ftype == "gene" and biotype and biotype not in CODING_BIOTYPES:
-                            continue
-                        self.genes[key].append(
-                            {
-                                "start": start,
-                                "end": end,
-                                "label": gene_label(attrs),
-                                "id": attrs.get("ID", ""),
-                            }
-                        )
-                        continue
 
                 if ftype in EXONIC_TYPES:
-                    self.exonic[key].append({"start": start, "end": end})
+                    self.exonic[key].append((start, end))
+                    n_exonic += 1
                     continue
 
-                if ftype in SKIP_OTHER_TYPES or ftype in MIRNA_TYPES:
+                if ftype == "gene":
+                    attrs = parse_attrs(attrs_s)
+                    biotype = (
+                        attrs.get("biotype")
+                        or attrs.get("gene_biotype")
+                        or attrs.get("gbkey")
+                        or ""
+                    ).lower()
+                    label = gene_label(attrs)
+                    if biotype in OTHER_BIOTYPES or (
+                        biotype and biotype not in CODING_BIOTYPES and "pseudo" in biotype
+                    ):
+                        self.other[key].append((start, end, biotype or "other", label))
+                        n_other += 1
+                    elif not biotype or biotype in CODING_BIOTYPES:
+                        self.genes[key].append((start, end, label))
+                        n_gene += 1
+                    else:
+                        # Non-coding gene biotype (tRNA gene, etc.)
+                        self.other[key].append((start, end, biotype, label))
+                        n_other += 1
                     continue
-                if "miRNA" in ftype or "mirna" in ftype.lower():
-                    continue
-                self.other[key].append(
-                    {
-                        "start": start,
-                        "end": end,
-                        "ftype": ftype if ftype else biotype or "other",
-                        "label": gene_label(attrs),
-                    }
-                )
 
-        for store in (self.genes, self.exonic, self.other):
-            for key in store:
-                store[key].sort(key=lambda x: x["start"])
+                if ftype in OTHER_TYPES:
+                    if "miRNA" in ftype or "mirna" in ftype.lower():
+                        continue
+                    attrs = parse_attrs(attrs_s)
+                    self.other[key].append((start, end, ftype, gene_label(attrs)))
+                    n_other += 1
+
+        for key in list(self.genes):
+            self.genes[key].sort(key=lambda x: x[0])
+        for key in list(self.exonic):
+            self.exonic[key] = _merge_intervals(self.exonic[key])
+        for key in list(self.other):
+            self.other[key].sort(key=lambda x: x[0])
+
+        for key, recs in self.genes.items():
+            chrom, _strand = key
+            self.genes_by_chrom[chrom].extend(recs)
+        for chrom in self.genes_by_chrom:
+            self.genes_by_chrom[chrom].sort(key=lambda x: x[0])
+
+        print(
+            f"GFF loaded: lines={n_lines:,} genes={n_gene:,} "
+            f"CDS/UTR(merged keys)={sum(len(v) for v in self.exonic.values()):,} "
+            f"other={n_other:,}",
+            flush=True,
+        )
 
     @staticmethod
-    def _overlaps(a0: int, a1: int, b0: int, b1: int) -> bool:
-        return a0 <= b1 and b0 <= a1
-
-    @staticmethod
-    def _overlap_bp(a0: int, a1: int, b0: int, b1: int) -> int:
-        return max(0, min(a1, b1) - max(a0, b0) + 1)
+    def _overlap_hits(intervals, start: int, end: int):
+        """intervals sorted by start: (start, end, …)."""
+        if not intervals:
+            return []
+        starts = [iv[0] for iv in intervals]
+        i = bisect.bisect_right(starts, end)
+        hits = []
+        for j in range(i):
+            iv = intervals[j]
+            if iv[1] >= start:
+                hits.append(iv)
+        return hits
 
     def annotate_row(self, chrom, start, end, strand) -> Dict[str, str]:
         empty = {c: "NA" for c in GENE_COLS}
@@ -210,25 +260,14 @@ class GenomeAnnotator:
             start, end = end, start
 
         key = (chrom, strand)
-        hosts = [
-            g
-            for g in self.genes.get(key, [])
-            if self._overlaps(start, end, g["start"], g["end"])
-        ]
+        hosts = self._overlap_hits(self.genes.get(key, []), start, end)
         if hosts:
-            hosts.sort(
-                key=lambda g: self._overlap_bp(start, end, g["start"], g["end"]),
-                reverse=True,
-            )
+            hosts.sort(key=lambda g: min(end, g[1]) - max(start, g[0]) + 1, reverse=True)
             host = hosts[0]
-            exonic_hit = any(
-                self._overlaps(start, end, e["start"], e["end"])
-                for e in self.exonic.get(key, [])
-            )
-            mi_type = "exonic" if exonic_hit else "intronic"
+            exonic_hit = bool(self._overlap_hits(self.exonic.get(key, []), start, end))
             result = {
-                "miRNA_type": mi_type,
-                "Host_gene": host["label"],
+                "miRNA_type": "exonic" if exonic_hit else "intronic",
+                "Host_gene": host[2],
                 "Upstream_gene": "NA",
                 "Downstream_gene": "NA",
             }
@@ -239,28 +278,30 @@ class GenomeAnnotator:
                 "Upstream_gene": "NA",
                 "Downstream_gene": "NA",
             }
-            # Nearest genes on same chromosome (both strands), by genomic position.
-            all_genes = []
-            for st in ("+", "-"):
-                all_genes.extend(self.genes.get((chrom, st), []))
-            up = [g for g in all_genes if g["end"] < start]
-            down = [g for g in all_genes if g["start"] > end]
-            if up:
-                g = max(up, key=lambda x: x["end"])
-                result["Upstream_gene"] = f"{g['label']}|{start - g['end']}"
-            if down:
-                g = min(down, key=lambda x: x["start"])
-                result["Downstream_gene"] = f"{g['label']}|{g['start'] - end}"
+            chrom_genes = self.genes_by_chrom.get(chrom, [])
+            if chrom_genes:
+                starts = [g[0] for g in chrom_genes]
+                # nearest upstream: gene.end < start
+                up = None
+                for g in chrom_genes:
+                    if g[1] < start:
+                        up = g
+                    else:
+                        break
+                if up is not None:
+                    result["Upstream_gene"] = f"{up[2]}|{start - up[1]}"
+                # nearest downstream: gene.start > end
+                i = bisect.bisect_right(starts, end)
+                if i < len(chrom_genes):
+                    g = chrom_genes[i]
+                    if g[0] > end:
+                        result["Downstream_gene"] = f"{g[2]}|{g[0] - end}"
 
-        other_hits = [
-            o
-            for o in self.other.get(key, [])
-            if self._overlaps(start, end, o["start"], o["end"])
-        ]
+        other_hits = self._overlap_hits(self.other.get(key, []), start, end)
         if other_hits:
             result["Other_gene_overlap"] = "yes"
-            result["Other_gene_type"] = "|".join(sorted({o["ftype"] for o in other_hits}))
-            result["Other_gene_ID"] = "|".join(o["label"] for o in other_hits)
+            result["Other_gene_type"] = "|".join(sorted({o[2] for o in other_hits}))
+            result["Other_gene_ID"] = "|".join(o[3] for o in other_hits)
         else:
             result["Other_gene_overlap"] = "no"
             result["Other_gene_type"] = "NA"
@@ -494,15 +535,19 @@ def annotate_dataframe(df: pd.DataFrame, annotator: Optional[GenomeAnnotator]) -
             index=df.index,
         )
     else:
-        rows = [
-            annotator.annotate_row(
-                row.get("Chr", row.get("Chr_ziv")),
-                row.get("Start", row.get("Start_hairpin_ziv")),
-                row.get("End", row.get("End_hairpin_ziv")),
-                row.get("Strand", row.get("Strand_ziv")),
+        rows = []
+        n = len(df)
+        for i, (_, row) in enumerate(df.iterrows(), start=1):
+            if i == 1 or i % 50 == 0 or i == n:
+                print(f"  annotating candidates {i}/{n}", flush=True)
+            rows.append(
+                annotator.annotate_row(
+                    row.get("Chr", row.get("Chr_ziv")),
+                    row.get("Start", row.get("Start_hairpin_ziv")),
+                    row.get("End", row.get("End_hairpin_ziv")),
+                    row.get("Strand", row.get("Strand_ziv")),
+                )
             )
-            for _, row in df.iterrows()
-        ]
         ann_df = pd.DataFrame(rows, index=df.index)
     drop_cols = [c for c in GENE_COLS if c in df.columns]
     base = df.drop(columns=drop_cols) if drop_cols else df
