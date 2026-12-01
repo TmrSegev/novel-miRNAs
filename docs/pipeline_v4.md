@@ -1,12 +1,15 @@
 # Novel miRNA discovery pipeline (v4)
 
+> **Superseded for day-to-day runs by [`pipeline_v5.md`](pipeline_v5.md).** Keep this file for history.
+
 Manual cluster runs. Prefer **sbatch** (one nematode command, one Hofstenia command when they differ). Examples of what lives inside those sbatch files are for reference only.
 
 
 | Document                         | Use when                                     |
 | -------------------------------- | -------------------------------------------- |
-| **This file** (`pipeline_v4.md`) | Run order + copy-paste commands              |
-| `pipeline_v3.md`                 | Previous template (kept for history)         |
+| **`pipeline_v5.md`**             | **Default** run order + copy-paste commands  |
+| **This file** (`pipeline_v4.md`) | Previous template (history)                  |
+| `pipeline_v3.md`                 | Older history                                |
 | `Pipeline <Species>.md`          | Paper text, validation notes, species quirks |
 
 

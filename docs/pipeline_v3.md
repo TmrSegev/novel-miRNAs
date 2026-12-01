@@ -1,13 +1,14 @@
 # Novel miRNA discovery pipeline (v3 — template reference)
 
-> **Superseded for day-to-day runs by [`pipeline_v4.md`](pipeline_v4.md)** (simplified copy-paste: nematode vs Hofstenia sbatch; phases up front; notes in appendices). This v3 file is kept for history.
+> **Superseded for day-to-day runs by [`pipeline_v5.md`](pipeline_v5.md)** (default). Older: [`pipeline_v4.md`](pipeline_v4.md). This v3 file is kept for history.
 
 Generalized pipeline documentation for **manual runs on the cluster**. Every command block below is meant to be copied into a bash session after the [shell setup](#manual-run-shell-setup).
 
 
 | Document                         | Use when                                              |
 | -------------------------------- | ----------------------------------------------------- |
-| **`pipeline_v4.md`**             | Preferred run order + copy-paste commands             |
+| **`pipeline_v5.md`**             | **Default** run order + copy-paste commands           |
+| `pipeline_v4.md`                 | Previous template (history)                           |
 | This file (`pipeline_v3.md`)     | Previous template (history)                           |
 | `Pipeline <Species>.md`          | Paper text, validation notes, species-specific quirks |
 
