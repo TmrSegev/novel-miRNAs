@@ -1177,7 +1177,9 @@ echo "Phase 11 done. Next (nematodes): Phase 12 oscar_phase12.py → final_candi
 Sheets: `(A) Unfiltered` (gene columns + `filter-type`) and `Filtered` (survivors).  
 `final_candidates_v1` (miRge) is unchanged.
 
-Adds same-strand genome-GFF columns (`miRNA_type`, `Host_gene`, `Upstream_gene`, `Downstream_gene`, `Other_gene_*`), then Oscar sequential filters 0–7 (`Star0` … `Read-count-each`). First matching filter wins. Does **not** write `(B) sum_FC>100` or `(C) Novel451`.
+Adds genome-GFF columns (`miRNA_type`, `Host_gene`, `Upstream_gene`, `Downstream_gene`, `Other_gene_*`), then Oscar sequential filters 0–7 (`Star0` … `Read-count-each`). First matching filter wins. Does **not** write `(B) sum_FC>100` or `(C) Novel451`.
+
+**Same strand (plan notice 3 — important):** `miRNA_type`, `Host_gene`, and `Other_gene_*` use only GFF features on the **same strand** as the candidate. See [Appendix M](#appendix-m--library-reference-order--developmental-stages).
 
 Optional: for count values matching Oscar (`-M --fraction`), finish Phase 7 fraction sbatch first, re-run Phase 10–11 with fraction count paths, then Phase 12. You can run Phase 12 on the current Ziv `(A)` sheet without that re-count.
 
@@ -1751,20 +1753,77 @@ Then submit from `$BASH_DIR` / `$RNA_MI_DIR` as in Phases 1–9. Do **not** use 
 
 ---
 
-## Appendix M — Library reference
+## Appendix M — Library reference (order + developmental stages)
+
+**Two orders exist.** Do not mix them.
+
+| Order | Where it lives | Meaning |
+| --- | --- | --- |
+| **Config / `$LIBRARIES`** | `pipeline_config.py` → `nm` | Library-ID list (not time order) |
+| **Developmental / `$FC_LIBS`** | featureCounts SAM order; `DEV_LIBRARIES` in `pipeline_config.py`; Phase 12 v2 column order | Early → late time series |
+
+Phase 10 must pass `-l` in **developmental** order when count matrices were built that way (Elegans: `$FC_LIBS`). Phase 12 reorders per-library columns to `DEV_LIBRARIES`.
+
+Source for hours/stages: `Pipeline Elegans.md` (Nelson & Ambros / PRJNA678899 sample table). Macrosperma / Sulstoni: hours post plating only (L1-arrested → HB101, 25°C).
 
 ### *C. elegans* (CE57–CE81)
 
-Genome: `$GENOME_DIR/caenorhabditis_elegans.PRJNA13758.WBPS16.genomic.fa`  
-`$BASH_DIR` = `Elegans/Bash/`, `$GENOME_DIR` = `Elegans/Genome/`, `$INDEX_BASENAME` = `elegans`
+Genome (old): `$GENOME_DIR/caenorhabditis_elegans.PRJNA13758.WBPS16.genomic.fa`  
+`$BASH_DIR` = `Elegans/Bash/` (old) or `Elegans_newGenome/bash/`; `$INDEX_BASENAME` = `elegans`
+
+**Config order (`$LIBRARIES`):**  
+`CE57, CE58, CE59, CE60, CE61, CE62, CE63, CE69, CE78, CE79, CE80, CE81`
+
+**Developmental order (featureCounts / `$FC_LIBS` / Phase 12):**  
+`CE81, CE80, CE69, CE63, CE62, CE61, CE60, CE59, CE58, CE57, CE79, CE78`
+
+| Lib | Hours post L1 arrest | Stage |
+| --- | --- | --- |
+| CE81 | 4 | L1 |
+| CE80 | 8 | L1 |
+| CE69 | 12 | L1 |
+| CE63 | 16 | L1/L2 molt |
+| CE62 | 20 | L2 |
+| CE61 | 24 | L2 |
+| CE60 | 28 | L2/L3 molt |
+| CE59 | 32 | L3 |
+| CE58 | 36 | L3 |
+| CE57 | 40 | L3/L4 molt |
+| CE79 | 44 | L4 |
+| CE78 | 48 | L4/adult molt |
 
 ### *C. macrosperma* (MR4–MR8)
 
 `$INDEX_BASENAME` = `macrosperma`
 
+**Config order (`$LIBRARIES`):** `MR4, MR5, MR6, MR7, MR8`  
+**Developmental order (featureCounts / Phase 12):** `MR8, MR7, MR6, MR5, MR4`
+
+| Lib | Hours post plating |
+| --- | --- |
+| MR8 | 8 |
+| MR7 | 7 *(sample sheet; `expression_dynamics_all.py` uses 17 — known mismatch)* |
+| MR6 | 22 |
+| MR5 | 29 |
+| MR4 | 33 |
+
 ### *C. sulstoni* (SR0–SR7)
 
 `$INDEX_BASENAME` = `sulstoni`
+
+**Config order (`$LIBRARIES`):** `SR0, SR1, SR2, SR3, SR4, SR5, SR6, SR7`  
+**Developmental order (featureCounts / Phase 12):** `SR7, SR6, SR5, SR4, SR3, SR2, SR1, SR0`
+
+| Lib | Hours post plating |
+| --- | --- |
+| SR7 | 4 |
+| SR6 | 8 |
+| SR5 | 12 |
+| SR4 | 16 |
+| SR3 | 20 |
+| SR2 | 24 |
+| SR1 | 28 |
+| SR0 | 32 |
 
 ### *Hofstenia miamia* (33 libraries)
 
@@ -1773,6 +1832,10 @@ Reads: `$READ_FASTQ_DIR/${LIBRARY}.filtered.fastq`
 `$INDEX_BASENAME` = `hofstenia`
 
 Full SRR ↔ library tables: `Pipeline Elegans.md`, `pipeline_config.py`.
+
+### Phase 12 gene annotation — same strand
+
+Plan notice: coding-gene context is **same strand only**. In `oscar_phase12.py`, `miRNA_type`, `Host_gene`, and `Other_gene_*` intersect the genome GFF on `(Chr, Strand)` matching the candidate. Nearest `Upstream_gene` / `Downstream_gene` (intergenic) use same chromosome, either strand, by genomic position.
 
 ---
 
