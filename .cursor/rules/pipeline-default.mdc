@@ -1,0 +1,11 @@
+---
+description: Default pipeline doc is pipeline_v5.md (not v4)
+alwaysApply: true
+---
+
+# Default pipeline = v5
+
+- Use **`docs/pipeline_v5.md`** as the default runbook for novel-miRNAs.
+- Do **not** treat `pipeline_v4.md` or `pipeline_v3.md` as current unless the user asks for history.
+- When adding copy-paste cluster commands or phase docs, update **v5** first.
+- Phase 12 (nematode `_newGenome`): Oscar primary filters 0–7 + same-strand GFF → `final_candidates_v2.xlsx`.
