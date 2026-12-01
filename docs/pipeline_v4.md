@@ -1179,7 +1179,7 @@ Sheets: `(A) Unfiltered` (gene columns + `filter-type`) and `Filtered` (survivor
 
 Adds genome-GFF columns (`miRNA_type`, `Host_gene`, `Upstream_gene`, `Downstream_gene`, `Other_gene_*`), then Oscar sequential filters 0–7 (`Star0` … `Read-count-each`). First matching filter wins. Does **not** write `(B) sum_FC>100` or `(C) Novel451`.
 
-**Same strand (plan notice 3 — important):** `miRNA_type`, `Host_gene`, and `Other_gene_*` use only GFF features on the **same strand** as the candidate. See [Appendix M](#appendix-m--library-reference-order--developmental-stages).
+**Same strand (plan notice 3 — important):** `miRNA_type`, `Host_gene`, `Upstream_gene`, `Downstream_gene`, and `Other_gene_*` use only GFF features on the **same strand** as the candidate. See [Appendix M](#appendix-m--library-reference-order--developmental-stages).
 
 Optional: for count values matching Oscar (`-M --fraction`), finish Phase 7 fraction sbatch first, re-run Phase 10–11 with fraction count paths, then Phase 12. You can run Phase 12 on the current Ziv `(A)` sheet without that re-count.
 
@@ -1835,7 +1835,7 @@ Full SRR ↔ library tables: `Pipeline Elegans.md`, `pipeline_config.py`.
 
 ### Phase 12 gene annotation — same strand
 
-Plan notice: coding-gene context is **same strand only**. In `oscar_phase12.py`, `miRNA_type`, `Host_gene`, and `Other_gene_*` intersect the genome GFF on `(Chr, Strand)` matching the candidate. Nearest `Upstream_gene` / `Downstream_gene` (intergenic) use same chromosome, either strand, by genomic position.
+Plan notice: gene context is **same strand only**. In `oscar_phase12.py`, `miRNA_type`, `Host_gene`, `Other_gene_*`, and intergenic `Upstream_gene` / `Downstream_gene` all use GFF features on `(Chr, Strand)` matching the candidate.
 
 ---
 

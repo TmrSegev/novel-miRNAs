@@ -143,7 +143,6 @@ class GenomeAnnotator:
         self.genes: Dict[Tuple[str, str], List[GeneRec]] = defaultdict(list)
         self.exonic: Dict[Tuple[str, str], List[ExonicRec]] = defaultdict(list)
         self.other: Dict[Tuple[str, str], List[OtherRec]] = defaultdict(list)
-        self.genes_by_chrom: Dict[str, List[GeneRec]] = defaultdict(list)
         self._load(gff_path)
 
     def _load(self, path: str) -> None:
@@ -216,12 +215,6 @@ class GenomeAnnotator:
         for key in list(self.other):
             self.other[key].sort(key=lambda x: x[0])
 
-        for key, recs in self.genes.items():
-            chrom, _strand = key
-            self.genes_by_chrom[chrom].extend(recs)
-        for chrom in self.genes_by_chrom:
-            self.genes_by_chrom[chrom].sort(key=lambda x: x[0])
-
         print(
             f"GFF loaded: lines={n_lines:,} genes={n_gene:,} "
             f"CDS/UTR(merged keys)={sum(len(v) for v in self.exonic.values()):,} "
@@ -278,10 +271,10 @@ class GenomeAnnotator:
                 "Upstream_gene": "NA",
                 "Downstream_gene": "NA",
             }
-            chrom_genes = self.genes_by_chrom.get(chrom, [])
+            # Same strand only (plan notice 3).
+            chrom_genes = self.genes.get(key, [])
             if chrom_genes:
                 starts = [g[0] for g in chrom_genes]
-                # nearest upstream: gene.end < start
                 up = None
                 for g in chrom_genes:
                     if g[1] < start:
@@ -290,7 +283,6 @@ class GenomeAnnotator:
                         break
                 if up is not None:
                     result["Upstream_gene"] = f"{up[2]}|{start - up[1]}"
-                # nearest downstream: gene.start > end
                 i = bisect.bisect_right(starts, end)
                 if i < len(chrom_genes):
                     g = chrom_genes[i]
